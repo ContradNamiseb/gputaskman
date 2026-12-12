@@ -101,7 +101,7 @@ class PidReuseTests(unittest.TestCase):
         # ... means the key is absent (an older snapshot); the rest are values a snapshot could carry
         for before_value, after_value in ((..., 200.0), (100.0, ...), (None, None), (None, 200.0), (0.0, 200.0),
                                           (-5.0, 200.0), (True, 200.0), ("100", 200.0), ([100.0], 200.0),
-                                          (float("nan"), 200.0), (float("inf"), 200.0)):
+                                          (float("nan"), 200.0), (float("inf"), 200.0), (10**400, 200.0)):
             with self.subTest(before=before_value, after=after_value):
                 before = [proc(42, "a.exe", started=before_value)]
                 after = [proc(42, "a.exe", started=after_value)]
@@ -241,6 +241,19 @@ class DiffTests(unittest.TestCase):
         rows = [line for line in to_text(d).splitlines() if line.startswith("llama-server")]
         self.assertEqual(len(rows), 2)  # one row per lifetime, each absent from the other snapshot
         self.assertTrue(all("not listed" in row for row in rows))
+
+    def test_nonfinite_boolean_and_oversized_taken_leave_seconds_unknown(self):
+        for before_taken, after_taken in (
+            (True, False),
+            (0.0, float("inf")),
+            (0.0, float("nan")),
+            (0.0, 10**400),
+            (-1e308, 1e308),
+        ):
+            with self.subTest(before=before_taken, after=after_taken):
+                d = diff(snap([], 0, 0, taken=before_taken), snap([], 0, 0, taken=after_taken))
+                self.assertIsNone(d["seconds"])
+                self.assertIn("gputaskman diff:", to_text(d))
 
 
 class AdapterGuardTests(unittest.TestCase):
