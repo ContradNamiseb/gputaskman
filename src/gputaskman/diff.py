@@ -56,9 +56,17 @@ def _named(p: dict) -> bool:
     return p.get("host") not in ("outside", "nvml") and p.get("name") not in PLACEHOLDER_NAMES
 
 
+def _finite(v) -> float | None:
+    """A finite recorded number, kept as recorded, or None. An integer too large for a float is not a reading."""
+    try:
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    except OverflowError:
+        return None
+
+
 def _started(p: dict) -> float | None:
-    v = p.get("started_at")
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0 else None
+    v = _finite(p.get("started_at"))
+    return v if v is not None and v > 0 else None
 
 
 def _recycled(b: dict, a: dict) -> bool:
@@ -243,8 +251,9 @@ def diff(before: dict, after: dict) -> dict:
     device["unattributed"] = change(_unattributed(before), _unattributed(after))
     procs = [_proc(b, a, how) for b, a, how in match(before["processes"], after["processes"])]
     procs.sort(key=_size, reverse=True)
-    taken_b, taken_a = before.get("taken"), after.get("taken")
-    seconds = round(taken_a - taken_b, 1) if isinstance(taken_b, (int, float)) and isinstance(taken_a, (int, float)) else None
+    taken_b, taken_a = _finite(before.get("taken")), _finite(after.get("taken"))
+    delta = taken_a - taken_b if taken_b is not None and taken_a is not None else None
+    seconds = round(delta, 1) if _finite(delta) is not None else None
     return {"gpu": after.get("gpu"), "backend": after.get("backend"),
             "adapter_check": adapter_check, "adapter_note": adapter_note, "seconds": seconds,
             "memory_note": after.get("memory_note") or before.get("memory_note"),
