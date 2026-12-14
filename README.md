@@ -867,8 +867,9 @@ for AMD GPUs the raw AMD SMI temperature metrics and AMD ADL readings (all suppo
 and the OverdriveN edge reading). Read errors are kept rather than dropped; exception messages and
 local paths are omitted. It is read-only, uses only read APIs gputaskman's collectors already use,
 and includes no process names or serial numbers. Sysfs input/critical files are in milli-C; AMD
-SMI and the ADL PMLog edge value are in C; ADL OverdriveN is in milli-C. Not yet run on AMD
-hardware; the AMD paths are covered by mocks only.
+SMI and ADL PMLog edge (8) and GFX (28) temperatures are in C; ADL OverdriveN is in milli-C.
+A Windows 11 Radeon `1002:13c0` capture (driver 32.0.21045.26001) reported GFX at 49 C and
+SoC at 55 C with no edge sensor. The fallback was tested against that capture, not live hardware.
 Device telemetry is matched to WDDM adapters by PCI location, not display name or enumeration order.
 If a unique match cannot be established, telemetry is unavailable; buffer logs can still span devices,
 so model-buffer attribution across GPUs is not yet reliable. This conservative matching also applies
@@ -925,8 +926,10 @@ configuration or drivers were changed.
 
 AMD adapters can be selected and use the existing Windows GPU process counters; HIP runtime DLLs
 are recognized as runtime evidence. On supported drivers, the AMD Display Library supplied by the
-Windows driver can provide graphics activity, clocks, edge temperature, board or ASIC power, fan
-and PCIe lane count. An optional AMD SMI Python installation is a fallback and may provide graphics
+Windows driver can provide graphics activity, clocks, temperature, board or ASIC power, fan
+and PCIe lane count. When PMLog has no usable edge temperature, gputaskman shows the graphics
+temperature labeled `GFX` (`device.temp_kind` in JSON), never the SoC or CPU temperature.
+An optional AMD SMI Python installation is a fallback and may provide graphics
 activity, edge temperature and socket power. Both require a PCI match to the selected WDDM adapter.
 The SMI library and its native dependencies must be available to the Python environment; it is not
 bundled in the portable build. The RX 9060 XT HIP workload and ADL telemetry have been observed on
