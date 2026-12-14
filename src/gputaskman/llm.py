@@ -779,7 +779,7 @@ class LlmView:
 
 
 def gb(n: float) -> str:
-    if abs(round(n / MiB)) >= 1024:  # 1023.6 MiB rounds to 1024 MB, so it is shown as 1.00 GB
+    if abs(n) >= 1023.5 * MiB:  # .0f rounds the tie to 1024 MB
         return f"{n / (1 << 30):.2f} GB"
     return f"{n / MiB:.0f} MB"
 
