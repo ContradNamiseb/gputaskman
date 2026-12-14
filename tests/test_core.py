@@ -4553,6 +4553,18 @@ class TorchModelTests(unittest.TestCase):
         self.assertEqual(detail.torch_arg, "weights.safetensors")
 
 
+class GbTests(unittest.TestCase):
+    def test_moves_up_a_unit_when_rounding_reaches_it(self):
+        for n, text in [(GiB - MiB // 2 - 1, "1023 MB"), (GiB - MiB // 2, "1.00 GB"), (GiB, "1.00 GB"),
+                        (-(GiB - MiB // 4), "-1.00 GB"), (512 * MiB, "512 MB")]:
+            with self.subTest(n=n):
+                self.assertEqual(gb(n), text)
+
+    def test_overflowed_average_still_formats(self):
+        # Summing finite readings in a saved recording can overflow before division.
+        self.assertEqual(gb(float("inf")), "inf GB")
+
+
 class FormatMetricTests(unittest.TestCase):
     """Device metrics render as integers by default; explicit specs and the JSON path are unaffected."""
 
